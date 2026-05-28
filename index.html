@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>POV Psihologic – Proiect VR</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/aframe/1.5.0/aframe.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap');
+
+    :root {
+      --bg: #0a0a0f;
+      --accent: #c8a96e;
+      --text: #e8e4dc;
+      --muted: #7a7570;
+      --danger: #c0392b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── LANDING SCREEN ── */
+    #landing {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: var(--bg);
+      padding: 2rem;
+      text-align: center;
+    }
+
+    #landing::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 40%, #1a1628 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .landing-badge {
+      font-size: 0.7rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 0.3rem 0.9rem;
+      border-radius: 100px;
+      margin-bottom: 2rem;
+      opacity: 0;
+      animation: fadeUp 0.6s 0.2s forwards;
+    }
+
+    .landing-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      line-height: 1.1;
+      max-width: 700px;
+      margin-bottom: 1.2rem;
+      opacity: 0;
+      animation: fadeUp 0.6s 0.4s forwards;
+    }
+
+    .landing-title em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .landing-sub {
+      font-size: 1rem;
+      color: var(--muted);
+      max-width: 480px;
+      line-height: 1.7;
+      margin-bottom: 2.8rem;
+      opacity: 0;
+      animation: fadeUp 0.6s 0.6s forwards;
+    }
+
+    .warning-box {
+      background: rgba(192,57,43,0.12);
+      border: 1px solid rgba(192,57,43,0.35);
+      border-radius: 10px;
+      padding: 1rem 1.4rem;
+      max-width: 480px;
+      font-size: 0.82rem;
+      color: #e08070;
+      line-height: 1.6;
+      margin-bottom: 2.5rem;
+      opacity: 0;
+      animation: fadeUp 0.6s 0.8s forwards;
+    }
+
+    .warning-box strong { display: block; margin-bottom: 0.3rem; color: #e07060; }
+
+    .scene-grid {
+      display: flex; gap: 0.8rem; flex-wrap: wrap;
+      justify-content: center;
+      max-width: 640px;
+      margin-bottom: 2.5rem;
+      opacity: 0;
+      animation: fadeUp 0.6s 1s forwards;
+    }
+
+    .scene-btn {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text);
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .scene-btn:hover {
+      background: rgba(200,169,110,0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .scene-btn .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+    }
+
+    .start-btn {
+      background: var(--accent);
+      color: #0a0a0f;
+      border: none;
+      padding: 0.9rem 2.5rem;
+      font-size: 0.95rem;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      border-radius: 10px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: all 0.2s;
+      opacity: 0;
+      animation: fadeUp 0.6s 1.1s forwards;
+    }
+    .start-btn:hover { background: #dfc080; transform: translateY(-1px); }
+
+    /* ── SCENE UI OVERLAY ── */
+    #scene-ui {
+      position: fixed; inset: 0; z-index: 50;
+      pointer-events: none;
+      display: none;
+    }
+
+    #scene-ui.active { display: block; }
+
+    /* Info panel – bottom */
+    #info-panel {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      pointer-events: all;
+      background: linear-gradient(to top, rgba(5,5,10,0.97) 60%, transparent);
+      padding: 2rem 2.5rem 2rem;
+      transform: translateY(100%);
+      transition: transform 0.5s cubic-bezier(0.16,1,0.3,1);
+    }
+
+    #info-panel.show { transform: translateY(0); }
+
+    #scene-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+
+    #scene-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      margin-bottom: 0.8rem;
+      line-height: 1.2;
+    }
+
+    #scene-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.75;
+      max-width: 640px;
+      margin-bottom: 1.4rem;
+    }
+
+    .nav-row {
+      display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: var(--text);
+      padding: 0.5rem 1.2rem;
+      border-radius: 7px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.83rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-btn:hover { background: rgba(200,169,110,0.2); border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); color: #0a0a0f; border-color: var(--accent); font-weight: 500; }
+    .nav-btn.primary:hover { background: #dfc080; }
+
+    #scene-counter {
+      margin-left: auto;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Top bar */
+    #top-bar {
+      position: absolute; top: 0; left: 0; right: 0;
+      pointer-events: all;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1.2rem 1.8rem;
+      background: linear-gradient(to bottom, rgba(5,5,10,0.8), transparent);
+    }
+
+    #top-title {
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    #back-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--muted);
+      padding: 0.35rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    #back-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.3); }
+
+    /* Dots nav */
+    #dots-nav {
+      position: absolute;
+      right: 1.6rem;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 0.5rem;
+      pointer-events: all;
+    }
+
+    .dot-nav {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+    }
+    .dot-nav.active { background: var(--accent); transform: scale(1.4); }
+    .dot-nav:hover { background: rgba(200,169,110,0.6); }
+
+    /* VR button override */
+    .a-enter-vr-button {
+      bottom: 90px !important;
+      right: 20px !important;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Fade transition */
+    #fade-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: black;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s;
+    }
+    #fade-overlay.show { opacity: 1; pointer-events: all; }
+  </style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing">
+  <div class="landing-badge">Proiect VR Educațional</div>
+  <h1 class="landing-title">Cum se simte să fii<br><em>altcineva</em></h1>
+  <p class="landing-sub">O explorare în prima persoană a 5 tulburări psihologice frecvente. Acest proiect nu diagnostichează — el invită la empatie și înțelegere.</p>
+
+  <div class="warning-box">
+    <strong>⚠ Atenție</strong>
+    Conținutul poate fi emoțional intens. Recomandat pentru persoane de 14+ ani. Dacă ești sensibil la simulări ale anxietății sau halucinațiilor, ia pauze după fiecare scenă.
+  </div>
+
+  <div class="scene-grid">
+    <button class="scene-btn" onclick="startScene(0)">
+      <span class="dot" style="background:#e8b86d"></span> Anxietate
+    </button>
+    <button class="scene-btn" onclick="startScene(1)">
+      <span class="dot" style="background:#6d8ee8"></span> Depresie
+    </button>
+    <button class="scene-btn" onclick="startScene(2)">
+      <span class="dot" style="background:#c86de8"></span> Schizofrenie
+    </button>
+    <button class="scene-btn" onclick="startScene(3)">
+      <span class="dot" style="background:#e86d6d"></span> PTSD
+    </button>
+    <button class="scene-btn" onclick="startScene(4)">
+      <span class="dot" style="background:#6de8b8"></span> TOC
+    </button>
+  </div>
+
+  <button class="start-btn" onclick="startScene(0)">Începe experiența →</button>
+</div>
+
+<!-- SCENE UI OVERLAY -->
+<div id="scene-ui">
+  <div id="top-bar">
+    <span id="top-title">POV Psihologic</span>
+    <button id="back-btn" onclick="goLanding()">← Meniu</button>
+  </div>
+
+  <div id="dots-nav"></div>
+
+  <div id="info-panel">
+    <div id="scene-label"></div>
+    <h2 id="scene-title"></h2>
+    <p id="scene-desc"></p>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="prevScene()">← Înapoi</button>
+      <button class="nav-btn primary" onclick="nextScene()">Înainte →</button>
+      <span id="scene-counter"></span>
+    </div>
+  </div>
+</div>
+
+<!-- FADE OVERLAY -->
+<div id="fade-overlay"></div>
+
+<!-- A-FRAME SCENE -->
+<a-scene id="vr-scene" embedded style="display:none; position:fixed; inset:0; z-index:10;"
+  vr-mode-ui="enterVRButton: #enter-vr-btn"
+  background="color: #0a0a0f">
+
+  <!-- SKY (changes per scene) -->
+  <a-sky id="sky" color="#0a0a0f" radius="30"></a-sky>
+
+  <!-- AMBIENT + DIRECTIONAL LIGHT -->
+  <a-light type="ambient" id="ambient-light" color="#ffffff" intensity="0.3"></a-light>
+  <a-light type="directional" id="dir-light" position="1 2 1" color="#ffffff" intensity="0.6"></a-light>
+
+  <!-- SCENE CONTENT CONTAINER -->
+  <a-entity id="scene-content"></a-entity>
+
+  <!-- CAMERA -->
+  <a-entity id="camera-rig" position="0 1.6 0">
+    <a-camera look-controls="pointerLockEnabled: false" wasd-controls="enabled: false">
+      <!-- Gaze cursor for VR headsets -->
+      <a-cursor color="#c8a96e" fuse="true" fuse-timeout="1500"
+                raycaster="objects: .clickable"
+                animation__click="property: scale; startEvents: click; easing: easeInCubic; dur: 150; from: 0.1 0.1 0.1; to: 1 1 1"
+                animation__fusing="property: scale; startEvents: fusing; easing: easeInCubic; dur: 1500; from: 1 1 1; to: 0.1 0.1 0.1"
+                animation__mouseleave="property: scale; startEvents: mouseleave; easing: easeInCubic; dur: 500; to: 1 1 1">
+      </a-cursor>
+    </a-camera>
+  </a-entity>
+
+  <a-entity id="enter-vr-btn"></a-entity>
+</a-scene>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────
+const SCENES = [
+  {
+    id: 0,
+    color: "#e8b86d",
+    label: "Scenă 1 / 5  •  Tulburare de Anxietate",
+    title: "Anxietate generalizată",
+    desc: `Imaginează-ți că inima ta bate mai repede fără motiv aparent. Fiecare gând se transformă în „Ce se întâmplă dacă...?" Mușchii sunt încordați, respirația e scurtă. Nu e un pericol real — dar creierul tău nu știe asta.\n\nAnxietatea generalizată afectează ~7% din populație. Nu e slăbiciune — e o dereglare a sistemului de alarmă al creierului.`,
+    skyColor: "#1a1005",
+    ambientColor: "#d4a04a",
+    ambientIntensity: 0.25,
+    dirColor: "#e8b86d",
+    buildScene: buildAnxietate
+  },
+  {
+    id: 1,
+    color: "#6d8ee8",
+    label: "Scenă 2 / 5  •  Depresie Majoră",
+    title: "Depresie majoră",
+    desc: `Totul pare înăbușit. Culorile sunt mai puțin vii. Lucrurile care înainte aduceau bucurie sunt acum goale de sens. Oboseala e copleșitoare — nu fizică, ci sufletească.\n\nDepresia nu e tristețe obișnuită. E o afecțiune reală, neurobiologică, care afectează 280 de milioane de oameni în lume. Cu tratament adecvat, 80% dintre pacienți se ameliorează.`,
+    skyColor: "#080c14",
+    ambientColor: "#3a4a6a",
+    ambientIntensity: 0.2,
+    dirColor: "#6d8ee8",
+    buildScene: buildDepresie
+  },
+  {
+    id: 2,
+    color: "#c86de8",
+    label: "Scenă 3 / 5  •  Schizofrenie",
+    title: "Schizofrenie — halucinații",
+    desc: `Voci pe care numai tu le auzi. Forme care apar și dispar. Nu poți distinge ce e real de ce nu este — iar asta este profund înspăimântător.\n\nSchizofrenia afectează ~1% din populație. Halucinațiile auditive sunt cel mai frecvent simptom. Medicamentele antipsihotice pot reduce semnificativ aceste episoade, dar stigmatul social rămâne una din cele mai mari bariere în tratament.`,
+    skyColor: "#100814",
+    ambientColor: "#7a3a9a",
+    ambientIntensity: 0.2,
+    dirColor: "#c86de8",
+    buildScene: buildSchizo
+  },
+  {
+    id: 3,
+    color: "#e86d6d",
+    label: "Scenă 4 / 5  •  PTSD",
+    title: "Tulburare de stres post-traumatic",
+    desc: `Un zgomot, o imagine, un miros — și în câteva fracțiuni de secundă ești din nou acolo. Creierul tău retrăiește trauma ca și cum s-ar întâmpla în prezent. Flashback-urile nu sunt amintiri — sunt re-experiențe complete.\n\nPTSD apare după evenimente traumatice (accidente, violență, pierderi). Afectează 3,9% din adulți global. Terapia cognitiv-comportamentală și EMDR sunt printre cele mai eficiente tratamente.`,
+    skyColor: "#140808",
+    ambientColor: "#8a2a2a",
+    ambientIntensity: 0.2,
+    dirColor: "#e86d6d",
+    buildScene: buildPTSD
+  },
+  {
+    id: 4,
+    color: "#6de8b8",
+    label: "Scenă 5 / 5  •  TOC",
+    title: "Tulburare obsesiv-compulsivă",
+    desc: `Un gând intrus apare: „Ai lăsat gazul deschis?" Verifici. Dar incertitudinea revine. Verifici din nou. Și iar. Ritualul nu aduce liniște — aduce ușurare temporară urmată de același gând.\n\nTOC afectează 2-3% din populație. Compulsiile nu sunt alegeri — sunt răspunsuri la anxietate intolerabilă. Terapia ERP (Exposure and Response Prevention) are rezultate remarcabile.`,
+    skyColor: "#030f09",
+    ambientColor: "#2a7a5a",
+    ambientIntensity: 0.25,
+    dirColor: "#6de8b8",
+    buildScene: buildTOC
+  }
+];
+
+let currentScene = 0;
+let isTransitioning = false;
+
+// ── SCENE BUILDERS ────────────────────────────────────────────────────
+
+function buildAnxietate(container) {
+  // Pulsating heart rate "waves" — rings expanding outward
+  const colors = ['#e8b86d','#c89840','#a07020'];
+  for (let i = 0; i < 12; i++) {
+    const ring = document.createElement('a-torus');
+    ring.setAttribute('position', `0 1.6 -4`);
+    ring.setAttribute('rotation', '90 0 0');
+    ring.setAttribute('radius', 0.3 + i * 0.28);
+    ring.setAttribute('radius-tubular', 0.015);
+    ring.setAttribute('color', colors[i % 3]);
+    ring.setAttribute('opacity', Math.max(0.05, 0.5 - i * 0.04));
+    ring.setAttribute('animation', `property: scale; dir: alternate; loop: true; dur: ${800 + i * 120}; easing: easeInOutSine; from: 1 1 1; to: ${1 + i*0.06} ${1 + i*0.06} 1`);
+    container.appendChild(ring);
+  }
+  // Text "Inima bate..." floating
+  addVRText(container, '♥  92  →  118  →  142 bpm', '0 2.8 -4', '#e8b86d', 0.18);
+  addVRText(container, '"Ce se întâmplă dacă..."', '0 0.5 -3.5', '#c8a030', 0.13);
+  // Scattered worry phrases
+  const phrases = ['"Nu pot respira"', '"Toți mă judecă"', '"Nu e bine"', '"Ceva e greșit"'];
+  const positions = ['-2.5 2 -4',  '2.5 1.5 -4', '-1.5 0.4 -3', '2 0.3 -3.5'];
+  phrases.forEach((p, i) => addVRText(container, p, positions[i], '#a08030', 0.09));
+  // Floor grid — tense, tight
+  for (let x = -4; x <= 4; x += 0.5) {
+    for (let z = -6; z <= 0; z += 0.5) {
+      const sq = document.createElement('a-plane');
+      sq.setAttribute('position', `${x} 0 ${z}`);
+      sq.setAttribute('rotation', '-90 0 0');
+      sq.setAttribute('width', '0.48'); sq.setAttribute('height', '0.48');
+      sq.setAttribute('color', '#1a1005');
+      sq.setAttribute('opacity', '0.8');
+      container.appendChild(sq);
+    }
+  }
+}
+
+function buildDepresie(container) {
+  // Desaturated grey boxes — world feels flat
+  const positions = [
+    ['-3 0.5 -5', '1.2 1 0.8'],
+    ['2.5 0.3 -5', '0.8 0.6 1'],
+    ['0 0.2 -6', '3 0.4 2'],
+    ['-1.5 1 -4', '0.6 2 0.5'],
+    ['3 1.2 -4.5', '0.5 2.4 0.5'],
+  ];
+  positions.forEach(([pos, scale]) => {
+    const box = document.createElement('a-box');
+    box.setAttribute('position', pos);
+    box.setAttribute('scale', scale);
+    box.setAttribute('color', '#2a2e38');
+    box.setAttribute('opacity', '0.85');
+    container.appendChild(box);
+  });
+  // Slow, heavy particles drifting down
+  for (let i = 0; i < 20; i++) {
+    const sp = document.createElement('a-sphere');
+    const x = (Math.random() - 0.5) * 8;
+    const y = 1 + Math.random() * 3;
+    const z = -2 - Math.random() * 5;
+    sp.setAttribute('position', `${x} ${y} ${z}`);
+    sp.setAttribute('radius', 0.04 + Math.random() * 0.04);
+    sp.setAttribute('color', '#4a5a7a');
+    sp.setAttribute('opacity', 0.3 + Math.random() * 0.3);
+    sp.setAttribute('animation', `property: position; to: ${x} ${y - 2.5} ${z}; dur: ${4000 + Math.random()*3000}; loop: true; dir: normal; easing: linear`);
+    container.appendChild(sp);
+  }
+  addVRText(container, 'Nimeni nu ar observa dacă...', '0 2.4 -4', '#4a5a7a', 0.13);
+  addVRText(container, '"Nu mai simt nimic"', '0 1.5 -3.8', '#6d8ee8', 0.11);
+  addVRText(container, '"Mâine. Poate mâine."', '-1 0.6 -3.5', '#3a4a5a', 0.09);
+}
+
+function buildSchizo(container) {
+  // Fragmented, glitchy shapes
+  for (let i = 0; i < 16; i++) {
+    const el = Math.random() > 0.5 ? document.createElement('a-box') : document.createElement('a-octahedron');
+    const angle = (i / 16) * Math.PI * 2;
+    const r = 2 + Math.random() * 1.5;
+    const x = Math.cos(angle) * r;
+    const z = -4 + Math.sin(angle) * r;
+    const y = 0.5 + Math.random() * 2.5;
+    el.setAttribute('position', `${x} ${y} ${z}`);
+    el.setAttribute('scale', `${0.15 + Math.random()*0.3} ${0.15 + Math.random()*0.3} ${0.15 + Math.random()*0.3}`);
+    el.setAttribute('color', `hsl(${270 + Math.random()*60}, 60%, 50%)`);
+    el.setAttribute('opacity', 0.4 + Math.random() * 0.5);
+    el.setAttribute('wireframe', 'true');
+    el.setAttribute('animation', `property: rotation; to: ${Math.random()*360} ${Math.random()*360} ${Math.random()*360}; dur: ${2000 + Math.random()*3000}; loop: true; easing: linear`);
+    el.setAttribute('animation__pos', `property: position; to: ${x + (Math.random()-0.5)*0.8} ${y + (Math.random()-0.5)*0.8} ${z + (Math.random()-0.5)*0.8}; dur: ${1500 + Math.random()*2000}; loop: true; dir: alternate; easing: easeInOutSine`);
+    container.appendChild(el);
+  }
+  // "Voice" text elements
+  const voices = ['"Du-te"', '"Ei știu"', '"Nu ești real"', '"Ascultă"', '"Atenție"'];
+  voices.forEach((v, i) => {
+    const angle = (i / voices.length) * Math.PI * 1.6 - 0.8;
+    const x = Math.cos(angle) * 3.5;
+    const z = -4 + Math.sin(angle) * 2;
+    addVRText(container, v, `${x} ${1.2 + i*0.4} ${z}`, '#c86de8', 0.1);
+  });
+  addVRText(container, 'Ce e real?', '0 2.5 -3.5', '#e0a0f0', 0.18);
+}
+
+function buildPTSD(container) {
+  // Red-tinted fragmented environment
+  for (let i = 0; i < 8; i++) {
+    const plane = document.createElement('a-plane');
+    const x = (Math.random() - 0.5) * 8;
+    const y = Math.random() * 3;
+    const z = -2 - Math.random() * 5;
+    plane.setAttribute('position', `${x} ${y} ${z}`);
+    plane.setAttribute('rotation', `${Math.random()*30-15} ${Math.random()*40-20} ${Math.random()*20-10}`);
+    plane.setAttribute('width', 0.5 + Math.random() * 2);
+    plane.setAttribute('height', 0.3 + Math.random() * 1.5);
+    plane.setAttribute('color', '#c04040');
+    plane.setAttribute('opacity', 0.15 + Math.random() * 0.3);
+    container.appendChild(plane);
+  }
+  // Flash element
+  const flash = document.createElement('a-plane');
+  flash.setAttribute('position', '0 1.6 -0.5');
+  flash.setAttribute('width', '100'); flash.setAttribute('height', '100');
+  flash.setAttribute('color', '#ff4444');
+  flash.setAttribute('opacity', '0');
+  flash.setAttribute('animation', 'property: opacity; from: 0; to: 0.3; dur: 200; loop: true; dir: alternate; delay: 3000; easing: easeInOutQuad');
+  container.appendChild(flash);
+
+  addVRText(container, 'FLASHBACK', '0 2.8 -3', '#e86d6d', 0.2);
+  addVRText(container, '"Sunt din nou acolo"', '0 2.1 -3.5', '#c04040', 0.13);
+  addVRText(container, '"Nu sunt în siguranță"', '0 1.0 -3.5', '#903030', 0.1);
+  addVRText(container, 'Un zgomot. O imagine. Și totul revine.', '0 0.4 -4', '#804040', 0.09);
+}
+
+function buildTOC(container) {
+  // Checkmarks / tiles in a grid — compulsive order
+  for (let x = -3; x <= 3; x += 1) {
+    for (let y = 0; y <= 3; y += 1) {
+      const tile = document.createElement('a-plane');
+      tile.setAttribute('position', `${x} ${y + 0.2} -4`);
+      tile.setAttribute('width', '0.85'); tile.setAttribute('height', '0.85');
+      const isActive = (x + y) % 3 === 0;
+      tile.setAttribute('color', isActive ? '#1a5a3a' : '#0a1a12');
+      tile.setAttribute('opacity', isActive ? '0.9' : '0.5');
+      if (isActive) {
+        tile.setAttribute('animation', `property: color; to: #2a7a5a; dur: ${1000 + Math.random()*500}; loop: true; dir: alternate`);
+      }
+      container.appendChild(tile);
+    }
+  }
+  // Central obsessive loop
+  const loopEl = document.createElement('a-torus');
+  loopEl.setAttribute('position', '0 1.6 -2.5');
+  loopEl.setAttribute('radius', '0.6'); loopEl.setAttribute('radius-tubular', '0.04');
+  loopEl.setAttribute('color', '#6de8b8');
+  loopEl.setAttribute('animation', 'property: rotation; to: 0 360 0; loop: true; dur: 3000; easing: linear');
+  container.appendChild(loopEl);
+
+  addVRText(container, '"Am lăsat gazul deschis?"', '0 2.9 -3.5', '#6de8b8', 0.13);
+  addVRText(container, 'Verifici. Dar nu e suficient.', '0 2.2 -3.5', '#3ab87a', 0.10);
+  addVRText(container, 'Din nou. Și iar. Și iar.', '-0.3 1.0 -3.2', '#2a8850', 0.1);
+  addVRText(container, '"Dacă nu fac asta, ceva rău se va întâmpla"', '0 0.3 -4.5', '#1a5a30', 0.08);
+}
+
+// ── HELPERS ──────────────────────────────────────────────────────────
+
+function addVRText(container, value, position, color, scale) {
+  const t = document.createElement('a-text');
+  t.setAttribute('value', value);
+  t.setAttribute('position', position);
+  t.setAttribute('color', color);
+  t.setAttribute('align', 'center');
+  t.setAttribute('width', 6);
+  t.setAttribute('scale', `${scale*10} ${scale*10} ${scale*10}`);
+  container.appendChild(t);
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────
+
+function buildDotsNav() {
+  const nav = document.getElementById('dots-nav');
+  nav.innerHTML = '';
+  SCENES.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'dot-nav' + (i === currentScene ? ' active' : '');
+    btn.style.background = i === currentScene ? s.color : '';
+    btn.title = s.title;
+    btn.onclick = () => goScene(i);
+    nav.appendChild(btn);
+  });
+}
+
+function updateInfoPanel() {
+  const s = SCENES[currentScene];
+  document.getElementById('scene-label').textContent = s.label;
+  document.getElementById('scene-title').textContent = s.title;
+  document.getElementById('scene-desc').textContent = s.desc;
+  document.getElementById('scene-counter').textContent = `${currentScene + 1} din ${SCENES.length}`;
+  buildDotsNav();
+}
+
+function applySceneEnv(s) {
+  document.getElementById('sky').setAttribute('color', s.skyColor);
+  document.getElementById('ambient-light').setAttribute('color', s.ambientColor);
+  document.getElementById('ambient-light').setAttribute('intensity', s.ambientIntensity);
+  document.getElementById('dir-light').setAttribute('color', s.dirColor);
+  // Rebuild content
+  const container = document.getElementById('scene-content');
+  container.innerHTML = '';
+  s.buildScene(container);
+}
+
+function fadeTransition(fn) {
+  if (isTransitioning) return;
+  isTransitioning = true;
+  const overlay = document.getElementById('fade-overlay');
+  overlay.classList.add('show');
+  setTimeout(() => {
+    fn();
+    overlay.classList.remove('show');
+    isTransitioning = false;
+  }, 420);
+}
+
+function startScene(index) {
+  currentScene = index;
+  document.getElementById('landing').style.display = 'none';
+  const vrScene = document.getElementById('vr-scene');
+  vrScene.style.display = 'block';
+  document.getElementById('scene-ui').classList.add('active');
+  applySceneEnv(SCENES[currentScene]);
+  updateInfoPanel();
+  setTimeout(() => {
+    document.getElementById('info-panel').classList.add('show');
+  }, 600);
+}
+
+function goScene(index) {
+  if (index < 0 || index >= SCENES.length) return;
+  fadeTransition(() => {
+    currentScene = index;
+    applySceneEnv(SCENES[currentScene]);
+    updateInfoPanel();
+  });
+}
+
+function nextScene() {
+  if (currentScene < SCENES.length - 1) {
+    goScene(currentScene + 1);
+  } else {
+    // End screen
+    fadeTransition(() => {
+      goLanding();
+      setTimeout(() => alert('Ai parcurs toate cele 5 scene. Mulțumim că ai explorat aceste perspective cu empatie și curiozitate. 💙'), 400);
+    });
+  }
+}
+
+function prevScene() {
+  if (currentScene > 0) goScene(currentScene - 1);
+}
+
+function goLanding() {
+  document.getElementById('vr-scene').style.display = 'none';
+  document.getElementById('scene-ui').classList.remove('active');
+  document.getElementById('info-panel').classList.remove('show');
+  document.getElementById('landing').style.display = 'flex';
+}
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (document.getElementById('scene-ui').classList.contains('active')) {
+    if (e.key === 'ArrowRight') nextScene();
+    if (e.key === 'ArrowLeft') prevScene();
+    if (e.key === 'Escape') goLanding();
+  }
+});
+</script>
+</body>
+</html>
